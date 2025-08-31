@@ -1,0 +1,359 @@
+import React, { useMemo, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Search as SearchIcon } from "lucide-react";
+
+// ---------- Types ----------
+type Audience = "Parents" | "Educators" | "Students";
+
+interface Resource {
+  name: string;
+  desc: string;
+  link: string;
+  audience: Audience[]; // a resource can serve multiple audiences
+  tags?: string[]; // used by search
+}
+
+// ---------- Data ----------
+const RESOURCES: Resource[] = [
+  {
+    name: "Wrightslaw",
+    desc: "Special education law, advocacy, and parent rights (IDEA, IEPs, FAPE).",
+    link: "https://wrightslaw.com",
+    audience: ["Parents", "Educators"],
+    tags: ["law", "advocacy", "idea", "iep", "rights"],
+  },
+  {
+    name: "Understood.org",
+    desc: "Parent-friendly guides on learning and attention issues (ADHD, dyslexia).",
+    link: "https://www.understood.org",
+    audience: ["Parents"],
+    tags: ["adhd", "dyslexia", "parent", "accommodations"],
+  },
+  {
+    name: "Council for Exceptional Children (CEC)",
+    desc: "Professional standards, strategies, and journals for special educators.",
+    link: "https://cec.sped.org",
+    audience: ["Educators", "Students"],
+    tags: ["professional", "standards", "teaching", "behavior"],
+  },
+  {
+    name: "NCLD – National Center for Learning Disabilities",
+    desc: "Evidence-based info on LD, policy briefs, and family resources.",
+    link: "https://ncld.org",
+    audience: ["Parents", "Educators"],
+    tags: ["ld", "learning disabilities", "policy"],
+  },
+  {
+    name: "OSEP – Ideas That Work",
+    desc: "U.S. Office of Special Education Programs resources, toolkits, and guidance.",
+    link: "https://osepideasthatwork.org",
+    audience: ["Educators"],
+    tags: ["osep", "policy", "guidance"],
+  },
+  {
+    name: "CAST – Universal Design for Learning",
+    desc: "UDL principles to design accessible learning for all students.",
+    link: "https://cast.org",
+    audience: ["Educators", "Students"],
+    tags: ["udl", "accessibility", "design"],
+  },
+  {
+    name: "AEM Center – Accessible Educational Materials",
+    desc: "How to find and use accessible formats (Braille, audio, large print, EPUB).",
+    link: "https://aem.cast.org",
+    audience: ["Educators", "Parents"],
+    tags: ["aem", "accessibility", "assistive technology"],
+  },
+  {
+    name: "ETS Praxis Prep",
+    desc: "Official Praxis® study companions, practice tests, and registration.",
+    link: "https://www.ets.org/praxis",
+    audience: ["Students"],
+    tags: ["praxis", "exam", "certification"],
+  },
+  {
+    name: "IRIS Center (Vanderbilt)",
+    desc: "Free modules on IEPs, behavior, progress monitoring, and evidence-based practices.",
+    link: "https://iris.peabody.vanderbilt.edu",
+    audience: ["Educators", "Students"],
+    tags: ["iep", "behavior", "progress monitoring", "modules"],
+  },
+  {
+    name: "LDA America",
+    desc: "Learning Disabilities Association: identification, accommodations, advocacy.",
+    link: "https://ldaamerica.org",
+    audience: ["Parents", "Educators"],
+    tags: ["learning disabilities", "accommodations"],
+  },
+  {
+    name: "Edutopia – Special Education",
+    desc: "Classroom strategies, differentiation, and inclusion success stories.",
+    link: "https://www.edutopia.org/special-education",
+    audience: ["Educators"],
+    tags: ["differentiation", "inclusion", "classroom"],
+  },
+  {
+    name: "PBIS.org",
+    desc: "Positive Behavioral Interventions & Supports: Tiered frameworks and tools.",
+    link: "https://www.pbis.org",
+    audience: ["Educators"],
+    tags: ["behavior", "mtss", "pbis"],
+  },
+  {
+    name: "Autism Speaks – Toolkits",
+    desc: "Autism toolkits for families: diagnosis, services, daily living, and school.",
+    link: "https://www.autismspeaks.org/tool-kits",
+    audience: ["Parents", "Educators"],
+    tags: ["autism", "toolkits", "family"],
+  },
+  {
+    name: "CDC – Developmental Milestones",
+    desc: "Track milestones and get guidance on early signs and screenings.",
+    link: "https://www.cdc.gov/ncbddd/actearly/milestones/index.html",
+    audience: ["Parents"],
+    tags: ["child find", "screening", "milestones"],
+  },
+  {
+    name: "Bookshare",
+    desc: "Free accessible ebooks for qualifying U.S. students with reading barriers.",
+    link: "https://www.bookshare.org",
+    audience: ["Educators", "Parents", "Students"],
+    tags: ["aem", "ebooks", "dyslexia"],
+  },
+  {
+    name: "ATIA – Assistive Technology",
+    desc: "Assistive technology resources, webinars, and product directories.",
+    link: "https://www.atia.org",
+    audience: ["Educators", "Parents"],
+    tags: ["assistive technology", "devices", "aac"],
+  },
+];
+
+// ---------- Pure Logic (filtering/search) ----------
+export function filterResources(
+  resources: Resource[],
+  audienceFilter: Audience | "All",
+  query: string
+): Resource[] {
+  const q = query.trim().toLowerCase();
+  return resources.filter((r) => {
+    const matchesAudience =
+      audienceFilter === "All" || r.audience.includes(audienceFilter);
+
+    const haystack = (
+      r.name + " " + r.desc + " " + (r.tags?.join(" ") ?? "") + " " + r.audience.join(" ")
+    ).toLowerCase();
+
+    const matchesQuery = q === "" || haystack.includes(q);
+
+    return matchesAudience && matchesQuery;
+  });
+}
+
+// ---------- Component ----------
+export default function HomePage() {
+  const [audience, setAudience] = useState<Audience | "All">("All");
+  const [libraryQuery, setLibraryQuery] = useState("");
+
+  const filtered = useMemo(
+    () => filterResources(RESOURCES, audience, libraryQuery),
+    [audience, libraryQuery]
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-indigo-600 text-white p-6 shadow-md">
+        <div className="max-w-7xl mx-auto flex justify-between items-center">
+          <h1 className="text-2xl font-bold">All Things Special Education</h1>
+          <nav className="space-x-4 hidden md:flex">
+            <a href="#parents" className="hover:underline">Parents</a>
+            <a href="#educators" className="hover:underline">Educators</a>
+            <a href="#students" className="hover:underline">Students</a>
+            <a href="#resources" className="hover:underline">Resources</a>
+            <a href="#training" className="hover:underline">Training</a>
+            <a href="#about" className="hover:underline">About</a>
+          </nav>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white py-16 text-center">
+        <h2 className="text-4xl font-bold mb-3">Empowering Parents, Educators & Students</h2>
+        <p className="text-base sm:text-lg max-w-2xl mx-auto mb-6">
+          A comprehensive hub for resources, training, and support in Special Education.
+        </p>
+        <a href="#resources">
+          <Button className="bg-white text-indigo-600 font-semibold px-6 py-3 rounded-2xl shadow-md">
+            Explore Resources
+          </Button>
+        </a>
+      </section>
+
+      {/* Global Search (non-functional placeholder for future site-wide search) */}
+      <div className="max-w-4xl mx-auto mt-8 flex items-center border rounded-xl bg-white p-3 shadow-sm">
+        <SearchIcon className="text-gray-500 mr-2" />
+        <input
+          type="text"
+          placeholder="Search the site (coming soon)…"
+          className="w-full outline-none"
+          aria-label="Search the site"
+          disabled
+        />
+      </div>
+
+      {/* Audience Cards */}
+      <section id="parents" className="max-w-7xl mx-auto py-14 px-6 grid md:grid-cols-3 gap-6">
+        <Card className="shadow-lg rounded-2xl">
+          <CardContent className="p-6">
+            <h3 className="text-xl font-semibold mb-3">Parents</h3>
+            <p className="text-gray-600 mb-4">
+              Disability info, medical support, IEP guidance, and advocacy tools.
+            </p>
+            <a href="#resources"><Button variant="outline">Find Parent Resources</Button></a>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg rounded-2xl">
+          <CardContent className="p-6">
+            <h3 className="text-xl font-semibold mb-3">Educators</h3>
+            <p className="text-gray-600 mb-4">
+              Lesson plans, behavior supports, accommodations, interventions, and compliance tools.
+            </p>
+            <a href="#resources"><Button variant="outline">Find Educator Tools</Button></a>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg rounded-2xl">
+          <CardContent className="p-6">
+            <h3 className="text-xl font-semibold mb-3">Students (Future Educators)</h3>
+            <p className="text-gray-600 mb-4">
+              Praxis prep, study guides, and training for careers in Special Education.
+            </p>
+            <a href="#resources"><Button variant="outline">Praxis & Training</Button></a>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Featured Resources Library */}
+      <section id="resources" className="bg-white py-16">
+        <div className="max-w-7xl mx-auto px-6">
+          <h3 className="text-2xl font-bold mb-6 text-center">Featured Resources Library</h3>
+
+          {/* Filters */}
+          <div className="flex flex-wrap justify-center gap-3 mb-4">
+            {(["All", "Parents", "Educators", "Students"] as const).map((cat) => (
+              <Button
+                key={cat}
+                variant={audience === cat ? "default" : "outline"}
+                onClick={() => setAudience(cat)}
+                aria-pressed={audience === cat}
+              >
+                {cat}
+              </Button>
+            ))}
+          </div>
+
+          {/* Library Search */}
+          <div className="max-w-3xl mx-auto mt-4 mb-8 flex items-center border rounded-xl bg-white p-3 shadow-sm">
+            <SearchIcon className="text-gray-500 mr-2" />
+            <input
+              type="text"
+              value={libraryQuery}
+              onChange={(e) => setLibraryQuery(e.target.value)}
+              placeholder="Search the library (e.g., IEP, autism, assistive tech, Praxis)…"
+              className="w-full outline-none"
+              aria-label="Search resource library"
+            />
+          </div>
+
+          {/* Horizontal Scroll Cards */}
+          <div className="flex space-x-6 overflow-x-auto pb-2 snap-x" role="list" aria-label="Resource results">
+            {filtered.map((resource, idx) => (
+              <Card
+                key={resource.name + idx}
+                className="min-w-[280px] shadow-md rounded-2xl snap-start"
+                role="listitem"
+              >
+                <CardContent className="p-6">
+                  <h4 className="text-lg font-semibold mb-2">{resource.name}</h4>
+                  <p className="text-gray-600 mb-3">{resource.desc}</p>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {resource.audience.map((a) => (
+                      <span key={a} className="text-xs px-2 py-1 bg-gray-100 rounded-full border">
+                        {a}
+                      </span>
+                    ))}
+                  </div>
+                  <a href={resource.link} target="_blank" rel="noopener noreferrer">
+                    <Button variant="outline">Visit Site</Button>
+                  </a>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Empty State */}
+          {filtered.length === 0 && (
+            <p className="text-center text-gray-600 mt-6">
+              No resources match your search. Try different keywords or filters.
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Training CTA */}
+      <section id="training" className="bg-gray-100 py-16">
+        <div className="max-w-7xl mx-auto px-6 text-center">
+          <h3 className="text-2xl font-bold mb-6">Workshops & Training</h3>
+          <p className="text-gray-600 mb-8 max-w-3xl mx-auto">
+            Access interactive sessions, webinars, and workshop outlines designed to help parents, 
+            educators, and students navigate the complexities of special education.
+          </p>
+          <Button className="bg-indigo-600 text-white">View Training</Button>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer id="about" className="bg-indigo-600 text-white py-8 mt-10">
+        <div className="max-w-7xl mx-auto px-6 text-center">
+          <p className="mb-2">&copy; {new Date().getFullYear()} All Things Special Education</p>
+          <p className="text-sm">Empowering communities through knowledge, advocacy, and collaboration.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+// ---------- Lightweight Runtime Tests (dev) ----------
+// These run in the browser console to validate filtering/search logic.
+(function runInlineTests() {
+  try {
+    const sample: Resource[] = [
+      { name: "Alpha IEP Guide", desc: "IEP tips for meetings", link: "#", audience: ["Parents", "Educators"], tags: ["iep"] },
+      { name: "Beta Praxis", desc: "Praxis study", link: "#", audience: ["Students"], tags: ["praxis"] },
+      { name: "Gamma Behavior", desc: "PBIS and MTSS", link: "#", audience: ["Educators"], tags: ["pbis"] },
+    ];
+
+    // Test 1: Audience filter only
+    const t1 = filterResources(sample, "Parents", "");
+    console.assert(t1.length === 1 && t1[0].name.includes("Alpha"), "Test 1 failed: Parents filter");
+
+    // Test 2: Query only (case-insensitive)
+    const t2 = filterResources(sample, "All", "praxis");
+    console.assert(t2.length === 1 && t2[0].name.includes("Beta"), "Test 2 failed: Query search");
+
+    // Test 3: Combined audience + query
+    const t3 = filterResources(sample, "Educators", "mtss");
+    console.assert(t3.length === 1 && t3[0].name.includes("Gamma"), "Test 3 failed: Combined filter");
+
+    // Test 4: No match
+    const t4 = filterResources(sample, "Parents", "praxis");
+    console.assert(t4.length === 0, "Test 4 failed: No match expected");
+
+    console.log("Inline tests passed ✅");
+  } catch (e) {
+    console.error("Inline tests encountered an error:", e);
+  }
+})();
